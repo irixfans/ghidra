@@ -15,6 +15,7 @@
  */
 package ghidra.app.util.bin.format.elf.relocation;
 
+import java.io.IOException;
 import java.util.Iterator;
 import java.util.Map;
 
@@ -27,6 +28,7 @@ import ghidra.program.model.mem.*;
 import ghidra.program.model.reloc.Relocation.Status;
 import ghidra.program.model.reloc.RelocationResult;
 import ghidra.util.exception.AssertException;
+import ghidra.util.exception.NotFoundException;
 
 public class MIPS_ElfRelocationHandler
 		extends AbstractElfRelocationHandler<MIPS_ElfRelocationType, MIPS_ElfRelocationContext> {
@@ -44,6 +46,8 @@ public class MIPS_ElfRelocationHandler
 	public MIPS_ElfRelocationHandler() {
 		super(MIPS_ElfRelocationType.class);
 	}
+
+	private static final long DT_MIPS_AUX_DYNAMIC = 0x70000031;
 
 	@Override
 	public boolean canRelocate(ElfHeader elf) {
@@ -367,6 +371,20 @@ public class MIPS_ElfRelocationHandler
 					}
 				}
 
+				boolean holdsAddress = false;
+				if (symbolIndex != 0 && isSgiLinked(elf)) {
+					holdsAddress = isDefinedInFile(elfSymbol);
+					if (holdsAddress) {
+						// The word holds the symbol's address: only add the load displacement
+						value = elfRelocationContext.getImageBaseWordAdjustmentOffset();
+					}
+					else if (elfSymbol.isCommon() ||
+						elfSymbol.getSectionHeaderIndex() == ElfSectionHeaderConstants.SHN_UNDEF) {
+						// The word is relative to the GOT value the link editor saw
+						addend -= getLinkTimeGotValue(elf, elfSymbol);
+					}
+				}
+
 				newValue = value + addend;
 
 				if (saveValue) {
@@ -377,7 +395,8 @@ public class MIPS_ElfRelocationHandler
 					status = Status.APPLIED;
 
 					// Handle possible offset-pointer use
-					if (symbolIndex != 0 && addend != 0 && !elfSymbol.isSection()) {
+					if (symbolIndex != 0 && !holdsAddress && addend != 0 &&
+						!elfSymbol.isSection()) {
 						// create offset-pointer and resulting offset-reference
 						warnExternalOffsetRelocation(program, relocationAddress, symbolAddr,
 							symbolName, addend, log);
@@ -1011,5 +1030,83 @@ public class MIPS_ElfRelocationHandler
 				"Relocation missing required " + missingDependencyName,
 				elfRelocationContext.getLog());
 		}
+	}
+
+	/**
+	 * SGI's link editor stores S + A in an R_MIPS_REL32 word (MIPS psABI: A - EA + S), GNU ld
+	 * stores only A. GNU ld never writes DT_MIPS_LIBLISTNO.
+	 */
+	private static boolean isSgiLinked(ElfHeader elf) {
+		ElfDynamicTable dynamicTable = elf.getDynamicTable();
+		return dynamicTable != null &&
+			dynamicTable.containsDynamicValue(MIPS_ElfExtension.DT_MIPS_LIBLISTNO);
+	}
+
+	private static boolean isDefinedInFile(ElfSymbol elfSymbol) {
+		return elfSymbol.isSection() ||
+			(elfSymbol.getSectionHeaderIndex() != ElfSectionHeaderConstants.SHN_UNDEF &&
+				!elfSymbol.isAbsolute() && !elfSymbol.isCommon());
+	}
+
+	/**
+	 * EA of an imported symbol: its global GOT entry as linked, read from the file because the
+	 * loader may have changed it in memory. Returns 0 if it can't be located.
+	 */
+	private static long getLinkTimeGotValue(ElfHeader elf, ElfSymbol elfSymbol) {
+		ElfDynamicTable dynamicTable = elf.getDynamicTable();
+		try {
+			// With multiple GOTs, entries don't follow the symbol order
+			long entry = dynamicTable.containsDynamicValue(DT_MIPS_AUX_DYNAMIC)
+					? findRelGotEntry(elf, elfSymbol)
+					: getGlobalGotEntry(elf, elfSymbol);
+			ElfProgramHeader load = elf.getProgramLoadHeaderContaining(entry);
+			if (entry == 0 || load == null) {
+				return 0;
+			}
+			long offset = load.getOffset(entry);
+			return elf.is64Bit() ? elf.getReader().readLong(offset)
+					: elf.getReader().readInt(offset);
+		}
+		catch (NotFoundException e) {
+			throw new AssertException("unexpected", e);
+		}
+		catch (IOException e) {
+			return 0; // truncated file: leave the word alone
+		}
+	}
+
+	private static long getGlobalGotEntry(ElfHeader elf, ElfSymbol elfSymbol)
+			throws NotFoundException {
+		ElfDynamicTable dynamicTable = elf.getDynamicTable();
+		if (!dynamicTable.containsDynamicValue(ElfDynamicType.DT_PLTGOT) ||
+			!dynamicTable.containsDynamicValue(MIPS_ElfExtension.DT_MIPS_LOCAL_GOTNO) ||
+			!dynamicTable.containsDynamicValue(MIPS_ElfExtension.DT_MIPS_GOTSYM)) {
+			return 0;
+		}
+		long globalIndex = elfSymbol.getSymbolTableIndex() -
+			dynamicTable.getDynamicValue(MIPS_ElfExtension.DT_MIPS_GOTSYM);
+		if (globalIndex < 0) {
+			return 0;
+		}
+		int entrySize = elf.is64Bit() ? 8 : 4;
+		return dynamicTable.getDynamicValue(ElfDynamicType.DT_PLTGOT) + entrySize *
+			(dynamicTable.getDynamicValue(MIPS_ElfExtension.DT_MIPS_LOCAL_GOTNO) + globalIndex);
+	}
+
+	/** Address of a GOT entry that an R_MIPS_RELGOT relocation fills with the symbol */
+	private static long findRelGotEntry(ElfHeader elf, ElfSymbol elfSymbol) {
+		for (ElfRelocationTable table : elf.getRelocationTables()) {
+			if (table.getAssociatedSymbolTable() != elfSymbol.getSymbolTable()) {
+				continue;
+			}
+			for (ElfRelocation relocation : table.getRelocations()) {
+				// The low byte is the first type of a 64-bit compound relocation
+				if (relocation.getSymbolIndex() == elfSymbol.getSymbolTableIndex() &&
+					(relocation.getType() & 0xff) == MIPS_ElfRelocationType.R_MIPS_RELGOT.typeId) {
+					return relocation.getOffset();
+				}
+			}
+		}
+		return 0;
 	}
 }
