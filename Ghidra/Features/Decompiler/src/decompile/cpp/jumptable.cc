@@ -1128,12 +1128,16 @@ void JumpBasic::analyzeGuards(BlockBasic *bl,int4 pathout)
     // The boolean variable could conceivably be the switch variable
     int4 indpathstore = prevbl->getFlipPath() ? 1-indpath : indpath;
     selectguards.push_back(GuardRecord(cbranch,cbranch,indpathstore,rng,vn));
-    for(j=0;j<maxpullback;++j) {
+    int4 limit = maxpullback;
+    for(j=0;j<limit;++j) {
       Varnode *markup;		// Throw away markup information
       if (!vn->isWritten()) break;
       PcodeOp *readOp = vn->getDef();
       vn = rng.pullBack(readOp,&markup,usenzmask);
       if (vn == (Varnode *)0) break;
+      // A flag widened into a register that stays in use costs a step that says nothing about the range
+      if (readOp->code() == CPUI_INT_ZEXT && vn->isWritten() && vn->getDef()->isBoolOutput())
+	limit += 1;
       if (rng.isEmpty()) break;
       selectguards.push_back(GuardRecord(cbranch,readOp,indpathstore,rng,vn));
     }

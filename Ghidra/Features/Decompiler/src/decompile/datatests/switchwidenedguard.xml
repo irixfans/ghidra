@@ -1,0 +1,27 @@
+<decompilertest>
+<!-- MIPS64 switch whose bound check, widened to a register, is also used by the cases.  The guard is then
+     INT_EQUAL(INT_ZEXT(INT_LESS(index, 5)), 0), three steps back from the branch to the index. -->
+<binaryimage arch="MIPS:BE:64:default">
+<bytechunk space="ram" offset="0x10000" readonly="true">
+908300003c0700012469ffdb2d2a0005000948f864e7010000e9382d11400013
+00000000dce900000120000800000000000000000149102d03e0000800000000
+000000006542000b03e0000800000000000000006522001603e0000800000000
+000000006402002103e0000800000000000000006402002c03e0000800000000
+000000006542003703e000080000000000000000
+</bytechunk>
+<bytechunk space="ram" offset="0x10100" readonly="true">
+0000000000010030000000000001003c00000000000100480000000000010054
+0000000000010060
+</bytechunk>
+<symbol space="ram" offset="0x10000" name="switchwidenedguard"/>
+</binaryimage>
+<script>
+  <com>lo fu switchwidenedguard</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Switch Widened Guard #1" min="1" max="1">case 0x25:</stringmatch>
+<stringmatch name="Switch Widened Guard #2" min="1" max="1">case 0x29:</stringmatch>
+<stringmatch name="Switch Widened Guard #3" min="0" max="0">Could not find normalized</stringmatch>
+</decompilertest>
