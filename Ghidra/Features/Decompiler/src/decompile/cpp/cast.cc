@@ -67,6 +67,8 @@ bool CastStrategy::markExplicitUnsigned(PcodeOp *op,int4 slot) const
   }
 
   vn->setUnsignedPrint();
+  if (vn->getSize() > promoteSize)	// "U" alone is an int, which a wider signed operand absorbs
+    vn->setLongPrint();
   return true;
 }
 

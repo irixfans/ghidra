@@ -1,0 +1,19 @@
+<decompilertest>
+<!-- MIPS64: a signed 64-bit global, less one, compared unsigned (sltu).  "1U" is 32 bits in C and
+     leaves the 64-bit operation signed, so the constant has to say it is long too. -->
+<binaryimage arch="MIPS:BE:64:default">
+<bytechunk space="ram" offset="0x10000" readonly="true">
+3c020002dc4200006442ffff0004203c0004203e0044102b03e0000800000000
+</bytechunk>
+<symbol space="ram" offset="0x10000" name="unsignedlongconstant"/>
+</binaryimage>
+<script>
+  <com>parse line extern int8 unsignedlongconstant(int8 x);</com>
+  <com>map addr r0x20000 int8 glob</com>
+  <com>lo fu unsignedlongconstant</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Unsigned Long Constant #1" min="1" max="1">glob - 1UL</stringmatch>
+</decompilertest>
