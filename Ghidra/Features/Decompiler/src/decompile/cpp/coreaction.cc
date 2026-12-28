@@ -3175,6 +3175,20 @@ int4 ActionNameVars::apply(Funcdata &data)
   return 0;
 }
 
+/// Whether the expression that would be printed for \b vn contains a LOAD, looking at most \b depth
+/// operations down.
+static bool readsMemory(const Varnode *vn,int4 depth)
+
+{
+  if (depth == 0 || !vn->isWritten()) return false;
+  const PcodeOp *op = vn->getDef();
+  if (op->code() == CPUI_LOAD) return true;
+  if (op->isCall() || op->isMarker()) return false;
+  for(int4 i=0;i<op->numInput();++i)
+    if (readsMemory(op->getIn(i),depth-1)) return true;
+  return false;
+}
+
 /// If the given Varnode is defined by CPUI_NEW, return -2 indicating it should be explicit
 /// and that it needs special printing.
 /// \param vn is the given Varnode
@@ -3258,6 +3272,8 @@ int4 ActionMarkExplicit::baseExplicit(Varnode *vn,int4 maxref)
     desccount += 1;
     if (desccount > maxref) return -1; // Must not exceed max descendants
   }
+  // Printing the expression at each use would read memory once per use, and a device can tell.
+  if (desccount > 1 && readsMemory(vn,4)) return -1;
 
   return desccount;
 }
