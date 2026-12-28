@@ -1,0 +1,24 @@
+<decompilertest>
+<!-- MIPS64: a 32-bit result returned on as 64 bits.  The ABI leaves it sign-extended in the
+     whole register, so there is no unknown upper half to piece back on. -->
+<binaryimage arch="MIPS:BE:64:default">
+<bytechunk space="ram" offset="0x10000" readonly="true">
+67bdfff0ffbf00080c00404000000000dfbf000803e0000867bd0010
+</bytechunk>
+<bytechunk space="ram" offset="0x10100" readonly="true">
+03e0000824020001
+</bytechunk>
+<symbol space="ram" offset="0x10000" name="intreturnwidened"/>
+<symbol space="ram" offset="0x10100" name="callee"/>
+</binaryimage>
+<script>
+  <com>parse line extern int4 callee(void);</com>
+  <com>parse line extern int8 intreturnwidened(void);</com>
+  <com>lo fu intreturnwidened</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Int Return Widened #1" min="0" max="0">extraout</stringmatch>
+<stringmatch name="Int Return Widened #2" min="1" max="1">return \(int8\)iVar1;</stringmatch>
+</decompilertest>
