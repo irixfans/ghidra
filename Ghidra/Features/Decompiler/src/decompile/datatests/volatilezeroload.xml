@@ -1,0 +1,27 @@
+<decompilertest>
+<binaryimage arch="MIPS:BE:64:64-32addr:o32">
+<!--
+   A load into $zero from a volatile address that is built from a register with
+   32-bit addresses. The address is not yet a constant when dead code is first
+   removed, and the read must survive.
+
+     lui   a0,0xb400
+     addiu a0,a0,0
+     ld    zero,8(a0)
+     jr    ra
+     nop
+-->
+<bytechunk space="ram" offset="0x81000000" readonly="true">
+3c04b40024840000dc80000803e0000800000000
+</bytechunk>
+<symbol space="ram" offset="0x81000000" name="flush"/>
+</binaryimage>
+<script>
+  <com>volatile [ram,0xb4000000,0x1000]</com>
+  <com>lo fu flush</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Volatile load into zero #1" min="1" max="1">b4000008</stringmatch>
+</decompilertest>

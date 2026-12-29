@@ -870,6 +870,7 @@ bool Varnode::isEventualConstant(int4 maxBinary,int4 maxLoad) const
       case CPUI_INT_XOR:
       case CPUI_INT_OR:
       case CPUI_INT_AND:
+      case CPUI_PIECE:	// A register whose halves were written apart
 	if (maxBinary == 0) return false;
 	if (!op->getIn(0)->isEventualConstant(maxBinary-1,maxLoad))
 	  return false;
@@ -877,6 +878,7 @@ bool Varnode::isEventualConstant(int4 maxBinary,int4 maxLoad) const
       case CPUI_INT_ZEXT:
       case CPUI_INT_SEXT:
       case CPUI_COPY:
+      case CPUI_SUBPIECE:	// A 32-bit address cut from a 64-bit register
 	curVn = op->getIn(0);
 	break;
       case CPUI_INT_LEFT:
