@@ -337,6 +337,7 @@ void Merge::mergeOpcode(OpCode opc)
     for(iter=bl->beginOp();iter!=bl->endOp();++iter) {
       op = *iter;
       if (op->code() != opc) continue;
+      if (aliasTrims.count(op) != 0) continue;
       vn1 = op->getOut();
       if (!mergeTestBasic(vn1)) continue;
       for(int4 j=0;j<op->numInput();++j) {
@@ -739,6 +740,25 @@ void Merge::mergeOp(PcodeOp *op)
 	break;
       }
   }
+				// A register must not become an aliased stack slot, or its updates print as
+				// stores there.  Covers do not see reads through the alias.
+  if (op->code() == CPUI_MULTIEQUAL && !high_out->isAddrTied()) {
+    AliasChecker alias;
+    bool gathered = false;
+    for(i=0;i<max;++i) {
+      HighVariable *high_in = op->getIn(i)->getHigh();
+      if (!high_in->isAddrTied() || high_in->isPersist()) continue;
+      Varnode *tied = high_in->getTiedVarnode();
+      if (tied->getSpace() != data.getScopeLocal()->getSpaceId()) continue;
+      if (!gathered) {
+	alias.gather(&data,data.getScopeLocal()->getSpaceId(),false);
+	gathered = true;
+      }
+      if (!alias.hasLocalAlias(tied)) continue;
+      trimOpInput(op,i);
+      aliasTrims.insert(op->getIn(i)->getDef());
+    }
+  }
 				// Now test if a merge violates cover restrictions
   mergeTest(high_out,testlist);
   for(i=0;i<max;++i)
@@ -992,7 +1012,7 @@ void Merge::mergeAdjacent(void)
 
   for(oiter=data.beginOpAlive();oiter!=data.endOpAlive();++oiter) {
     op = *oiter;
-    if (op->isCall()) continue;
+    if (op->isCall() || aliasTrims.count(op) != 0) continue;
     vn1 = op->getOut();
     if (!mergeTestBasic(vn1)) continue;
     high_out = vn1->getHigh();
@@ -1614,6 +1634,7 @@ void Merge::clear(void)
 
 {
   testCache.clear();
+  aliasTrims.clear();
   copyTrims.clear();
   protoPartial.clear();
   stackAffectingOps.clear();

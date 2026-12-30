@@ -85,6 +85,7 @@ class Merge {
   StackAffectingOps stackAffectingOps;		///< Set of CALL and STORE ops indirectly affecting stack variables
   HighIntersectTest testCache;	///< Cached intersection tests
   vector<PcodeOp *> copyTrims;	///< COPY ops inserted to facilitate merges
+  set<PcodeOp *> aliasTrims;	///< Trims that keep a register apart from an aliased stack slot
   vector<PcodeOp *> protoPartial;	///< Roots of unmapped CONCAT trees
   static bool mergeTestRequired(HighVariable *high_out,HighVariable *high_in);
   static bool mergeTestAdjacent(HighVariable *high_out,HighVariable *high_in);

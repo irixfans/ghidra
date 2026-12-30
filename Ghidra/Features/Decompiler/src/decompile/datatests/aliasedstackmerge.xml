@@ -1,0 +1,21 @@
+<decompilertest>
+<binaryimage arch="MIPS:BE:64:64-32addr:o32">
+<!--
+   A call fills a buffer on the stack, and a loop splits it at each comma through a
+   pointer. The current byte lives in v1, which starts as a copy of the first byte.
+   v1 must not become that byte of the buffer: the code never writes it.
+-->
+<bytechunk space="ram" offset="0x81000000" readonly="true">
+27bdffa0afbf0014afb000100c40004027a4002093a800201100000b27b00020920300002409002c14690003000000000c400042a200000092030001261000011460fff8000000000c40004227a400208fbf00148fb0001003e0000827bd0060
+</bytechunk>
+<symbol space="ram" offset="0x81000000" name="split"/>
+</binaryimage>
+<script>
+  <com>lo fu split</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Aliased stack merge #1" min="0" max="0">acStack_[0-9a-f]+\[0\] =</stringmatch>
+<stringmatch name="Aliased stack merge #2" min="1" max="1">func_0x81000100</stringmatch>
+</decompilertest>
