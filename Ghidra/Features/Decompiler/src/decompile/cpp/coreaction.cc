@@ -4105,6 +4105,7 @@ int4 ActionDeadCode::apply(Funcdata &data)
   VarnodeLocSet::const_iterator viter,endviter;
   const AddrSpaceManager *manage = data.getArch();
   AddrSpace *spc;
+  bool keepLoads = data.getArch()->allacts.getCurrentName() == "recompile";
 
 				// Clear consume flags
   for(viter=data.beginLoc();viter!=data.endLoc();++viter) {
@@ -4176,7 +4177,8 @@ int4 ActionDeadCode::apply(Funcdata &data)
       }
     }
     vn = op->getOut();
-    if (vn->isAutoLive())
+    // A device read can have an effect even when its value is unused.
+    if (vn->isAutoLive() || (keepLoads && op->code() == CPUI_LOAD))
       pushConsumed(~((uintb)0),vn,worklist);
   }
 

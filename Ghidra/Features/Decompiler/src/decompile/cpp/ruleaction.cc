@@ -47,6 +47,7 @@ int4 RuleEarlyRemoval::applyOp(PcodeOp *op,Funcdata &data)
   Varnode *vn;
 
   if (op->isCall()) return 0;		// CALLOTHER treated as a call is not removed
+  if (op->code() == CPUI_LOAD && data.getArch()->allacts.getCurrentName() == "recompile") return 0;
   if (op->isIndirectSource()) return 0;
   vn = op->getOut();
   if (vn == (Varnode *)0) return 0;
