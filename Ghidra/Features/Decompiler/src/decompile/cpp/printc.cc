@@ -818,7 +818,23 @@ void PrintC::opIntZext(const PcodeOp *op,const PcodeOp *readOp)
 void PrintC::opIntSext(const PcodeOp *op,const PcodeOp *readOp)
 
 {
-  if (castStrategy->isSextCast(op->getOut()->getHighTypeDefFacing(),op->getIn(0)->getHighTypeReadFacing(op))) {
+  const Varnode *in = op->getIn(0);
+  Datatype *outtype = op->getOut()->getHighTypeDefFacing();
+  Datatype *intype = in->getHighTypeReadFacing(op);
+  if (castStrategy->isSextCast(outtype,intype)) {
+    const Symbol *sym = in->getHigh()->getSymbol();
+    // A merged variable can keep an unsigned declaration after this read becomes signed.
+    if (!in->isImplied() && sym != (const Symbol *)0 && sym->getType()->getSize() == in->getSize() &&
+	!castStrategy->isSextCast(outtype,sym->getType())) {
+      if (!option_nocasts) {
+	pushOp(&typecast,op);
+	pushType(outtype);
+	pushOp(&typecast,op);
+	pushType(intype);
+      }
+      pushVn(in,op,mods);
+      return;
+    }
     if (option_hide_exts && castStrategy->isExtensionCastImplied(op,readOp))
       opHiddenFunc(op);
     else

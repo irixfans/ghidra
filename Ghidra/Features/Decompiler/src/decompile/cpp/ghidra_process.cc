@@ -318,8 +318,8 @@ void DecompileAt::rawAction(void)
 	pidanalysis.encode( encoder, true );
       }
       fd->encode(encoder,0,ghidra->getSendSyntaxTree(),false);
-      if (ghidra->getSendCCode()&&
-	  (ghidra->allacts.getCurrentName() == "decompile"))
+      const string &action = ghidra->allacts.getCurrentName();
+      if (ghidra->getSendCCode() && (action == "decompile" || action == "recompile"))
         ghidra->print->docFunction(fd);
     }
     encoder.closeElement(ELEM_DOC);

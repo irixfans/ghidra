@@ -1,0 +1,17 @@
+<decompilertest>
+<binaryimage arch="MIPS:BE:64:default">
+<!-- The halfword at offset four is read before the one at offset zero. -->
+<bytechunk space="ram" offset="0x10000" readonly="true">
+948300049482000003e0000800431023
+</bytechunk>
+<symbol space="ram" offset="0x10000" name="loadorder"/>
+</binaryimage>
+<script>
+  <com>option setaction recompile</com>
+  <com>lo fu loadorder</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Indirect load order" min="1" max="1">= param_1\[2\];</stringmatch>
+</decompilertest>
