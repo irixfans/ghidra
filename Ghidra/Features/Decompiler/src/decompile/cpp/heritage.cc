@@ -1638,6 +1638,39 @@ void Heritage::guardReturnsOverlapping(const Address &addr,int4 size)
   }
 }
 
+/// \brief Collect back edge sources from which no block without out edges can be reached
+///
+/// Every endless loop contains at least one of these.
+/// \param graph is the control-flow graph of the function
+/// \param res will hold the collected blocks
+static void findEndlessTails(const BlockGraph &graph,vector<BlockBasic *> &res)
+
+{
+  vector<bool> canExit(graph.getSize(),false);
+  vector<const FlowBlock *> work;
+  for(int4 i=0;i<graph.getSize();++i)
+    if (graph.getBlock(i)->sizeOut() == 0)
+      work.push_back(graph.getBlock(i));
+  while(!work.empty()) {
+    const FlowBlock *bl = work.back();
+    work.pop_back();
+    if (canExit[bl->getIndex()]) continue;
+    canExit[bl->getIndex()] = true;
+    for(int4 i=0;i<bl->sizeIn();++i)
+      work.push_back(bl->getIn(i));
+  }
+  for(int4 i=0;i<graph.getSize();++i) {
+    FlowBlock *bl = graph.getBlock(i);
+    if (canExit[bl->getIndex()]) continue;
+    for(int4 j=0;j<bl->sizeOut();++j) {
+      if (bl->isBackEdgeOut(j)) {
+	res.push_back((BlockBasic *)bl);
+	break;
+      }
+    }
+  }
+}
+
 /// \brief Guard global data-flow at RETURN ops in preparation for renaming
 ///
 /// For the given global (persistent) address range, data-flow must persist up to
@@ -1645,11 +1678,11 @@ void Heritage::guardReturnsOverlapping(const Address &addr,int4 size)
 /// range at all the RETURN ops, in order to enforce this.  Either a Varnode
 /// is added as input to the RETURN (for possible return values), or a COPY
 /// is inserted right before the RETURN with its output marked as
-/// \b address \b forced.
+/// \b address \b forced.  Endless loops get the same COPY.
 /// \param fl are any boolean properties associated with the address range
 /// \param addr is the first address of the given range
 /// \param size is the number of bytes in the range
-/// \param write is the list of written Varnodes in the range (unused)
+/// \param write is the list of written Varnodes in the range
 void Heritage::guardReturns(uint4 fl,const Address &addr,int4 size,vector<Varnode *> &write)
 
 {
@@ -1689,6 +1722,22 @@ void Heritage::guardReturns(uint4 fl,const Address &addr,int4 size,vector<Varnod
     invn->setActiveHeritage();
     fd->opSetInput(copyop,invn,0);
     fd->opInsertBefore(copyop,op);
+  }
+  // An endless loop never reaches a RETURN, so hold global stores inside it too
+  vector<BlockBasic *> tails;
+  findEndlessTails(fd->getBasicBlocks(),tails);
+  for(int4 i=0;i<tails.size();++i) {
+    copyop = fd->newOp(1,tails[i]->getStart());
+    Varnode *vn = fd->newVarnodeOut(size,addr,copyop);
+    vn->setAddrForce();
+    vn->setActiveHeritage();
+    fd->opSetOpcode(copyop,CPUI_COPY);
+    fd->markReturnCopy(copyop);
+    Varnode *invn = fd->newVarnode(size,addr);
+    invn->setActiveHeritage();
+    fd->opSetInput(copyop,invn,0);
+    fd->opInsertEnd(copyop,tails[i]);
+    write.push_back(vn);	// Unlike at a RETURN, this definition flows on and needs MULTIEQUALs
   }
 }
 

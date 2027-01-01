@@ -1,0 +1,26 @@
+<decompilertest>
+<binaryimage arch="MIPS:BE:32:default:default">
+<!--
+   A store to a global before a branch, where one path overwrites it and returns
+   and the other spins forever.  The spinning path must still show the store.
+-->
+<bytechunk space="ram" offset="0x400000" readonly="true">
+  3c0210008c430000
+  0000000024640001
+  14600003ac440000
+  03e00008ac400000
+  1000ffff00000000
+</bytechunk>
+<symbol space="ram" offset="0x400000" name="endlessstore"/>
+<symbol space="ram" offset="0x10000000" name="counter"/>
+</binaryimage>
+<script>
+  <com>map addr r0x10000000 int4 counter</com>
+  <com>lo fu endlessstore</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Endless loop store #1" min="1" max="1">counter = .*\+ 1;</stringmatch>
+<stringmatch name="Endless loop store #2" min="1" max="1">counter = 0;</stringmatch>
+</decompilertest>
