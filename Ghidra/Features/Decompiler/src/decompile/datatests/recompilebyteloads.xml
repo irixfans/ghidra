@@ -1,0 +1,19 @@
+<decompilertest>
+<binaryimage arch="MIPS:BE:64:default">
+<!-- The original reads four individual bytes before assembling the result. -->
+<bytechunk space="ram" offset="0x10000" readonly="true">
+9088000190890000908a000367bdfff0a3aa0003908b0002
+a3a80001a3ab0002a3a900008fa2000003e0000867bd0010
+</bytechunk>
+<symbol space="ram" offset="0x10000" name="bytes_to_word"/>
+</binaryimage>
+<script>
+  <com>parse line extern int4 bytes_to_word(uint1 *buffer);</com>
+  <com>option setaction recompile</com>
+  <com>lo fu bytes_to_word</com>
+  <com>decompile</com>
+  <com>print raw</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Keep exactly the four byte loads" min="4" max="4"> = \*\(ram,</stringmatch>
+</decompilertest>

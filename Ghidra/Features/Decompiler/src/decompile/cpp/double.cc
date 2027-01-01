@@ -3425,6 +3425,8 @@ void RuleDoubleLoad::getOpList(vector<uint4> &oplist) const
 int4 RuleDoubleLoad::applyOp(PcodeOp *op,Funcdata &data)
 
 {
+  // Adjacent loads can have separate effects on device registers.
+  if (data.getArch()->allacts.getCurrentName() == "recompile") return 0;
   PcodeOp *loadlo,*loadhi;	// Load from lowest address, highest (NOT significance)
   AddrSpace *spc;
   int4 size;
