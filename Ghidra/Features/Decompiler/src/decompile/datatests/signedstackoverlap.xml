@@ -1,0 +1,33 @@
+<decompilertest>
+<binaryimage arch="MIPS:BE:64:default">
+<!-- The same stack slot is read by LW and LBU. -->
+<bytechunk space="ram" offset="0x10000" readonly="true">
+67bdffe0ffbf00180c00404067a400100c0040808fa400100c0040c093a40013dfbf001803e0000867bd0020
+</bytechunk>
+<bytechunk space="ram" offset="0x10100" readonly="true">
+ac80000003e0000800000000
+</bytechunk>
+<bytechunk space="ram" offset="0x10200" readonly="true">
+03e0000800000000
+</bytechunk>
+<bytechunk space="ram" offset="0x10300" readonly="true">
+03e0000800000000
+</bytechunk>
+<symbol space="ram" offset="0x10000" name="signedstackoverlap"/>
+<symbol space="ram" offset="0x10100" name="fill"/>
+<symbol space="ram" offset="0x10200" name="consume"/>
+<symbol space="ram" offset="0x10300" name="observe"/>
+</binaryimage>
+<script>
+  <com>parse line extern void fill(int8);</com>
+  <com>parse line extern void consume(int8);</com>
+  <com>parse line extern void observe(uint8);</com>
+  <com>parse line extern void signedstackoverlap(void);</com>
+  <com>lo fu signedstackoverlap</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Signed overlap keeps its cast before wide argument" min="1" max="1">consume\(\(int8\)\(int4\)</stringmatch>
+<stringmatch name="Unsigned byte overlap keeps its cast" min="1" max="1">observe\(\(uint8\)\(uint1\)</stringmatch>
+</decompilertest>
