@@ -1,0 +1,21 @@
+<decompilertest>
+<binaryimage arch="MIPS:BE:64:default">
+<!--
+   An indexed byte read from a stack address the value set analysis cannot bound
+   guards only from the pointer's constant offset up: the local stored just below
+   it still overlaps that range and must not be dropped as dead.
+-->
+<bytechunk space="ram" offset="0x1000" readonly="true">
+67bdfff0ffa4000003a5402d9102000403e0000867bd0010
+</bytechunk>
+<symbol space="ram" offset="0x1000" name="pick"/>
+</binaryimage>
+<script>
+  <com>parse line extern uint1 pick(uint8 a0,int8 a1);</com>
+  <com>lo fu pick</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Load guard overlap #1" min="1" max="1">xStack_10 = a0;</stringmatch>
+</decompilertest>
