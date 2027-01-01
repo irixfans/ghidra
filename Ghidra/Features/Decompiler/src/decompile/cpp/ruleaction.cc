@@ -11155,6 +11155,8 @@ void RuleExpandLoad::getOpList(vector<uint4> &oplist) const
 int4 RuleExpandLoad::applyOp(PcodeOp *op,Funcdata &data)
 
 {
+  // Reading the whole element reads neighbouring device registers the code leaves alone.
+  if (data.getArch()->allacts.getCurrentName() == "recompile") return 0;
   Varnode *outVn = op->getOut();
   int4 outSize = outVn->getSize();
   Varnode *rootPtr = op->getIn(1);

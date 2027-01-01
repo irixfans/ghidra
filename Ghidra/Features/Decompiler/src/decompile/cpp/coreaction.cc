@@ -3482,7 +3482,14 @@ bool ActionMarkImplied::checkImpliedCover(Funcdata &data,Varnode *vn)
   int4 i;
 
   op = vn->getDef();
-  if (op->code() == CPUI_LOAD) { // Check for loads crossing stores
+  if (op->code() == CPUI_LOAD) {
+    if (data.getArch()->allacts.getCurrentName() == "recompile") {
+      // Inlining a load past another read changes the order a device sees.
+      auto next = op->getBasicIter();
+      for (++next; next != op->getParent()->endOp() && vn->getCover()->contain(*next,2); ++next) {
+	if ((*next)->code() == CPUI_LOAD) return false;
+      }
+    }
     list<PcodeOp *>::const_iterator oiter,iterend;
     iterend = data.endOp(CPUI_STORE);
     for(oiter=data.beginOp(CPUI_STORE);oiter!=iterend;++oiter) {
@@ -5755,6 +5762,7 @@ void ActionDatabase::buildDefaultGroups(void)
 			    "unreachable", "subvar", "floatprecision",
 			    "conditionalexe", "callmodify", "" };
   setGroup("decompile",members);
+  cloneGroup("decompile","recompile");
 
   const char *jumptab[] = { "base", "noproto", "localrecovery", "deadcode", "stackptrflow",
 			    "stackvars", "analysis", "segment", "subvar", "normalizebranches", "conditionalexe", "" };

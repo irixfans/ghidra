@@ -710,8 +710,9 @@ void Heritage::handleNewLoadCopies(void)
     for(int4 i=0;i<forces.size();++i) {
       PcodeOp *op = forces[i];
       Varnode *vn = op->getOut();
-      if (loadRanges.inRange(vn->getAddr(), 1))	// If we are within one of the guarded ranges
-	vn->setAddrForce();			// then consider the output address forced
+      // If either end is within one of the guarded ranges, consider the output address forced
+      if (loadRanges.inRange(vn->getAddr(), 1) || loadRanges.inRange(vn->getAddr() + (vn->getSize() - 1), 1))
+	vn->setAddrForce();
       op->clearMark();
     }
   }
