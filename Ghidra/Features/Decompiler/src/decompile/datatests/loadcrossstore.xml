@@ -1,0 +1,30 @@
+<decompilertest>
+<binaryimage arch="MIPS:BE:64:64-32addr:o32">
+<!--
+   A device register is read between two writes to another register of the same
+   device. The writes select what the read returns, so the read must be printed
+   where it happens, and not in the expression that uses it after the second write.
+
+     li    t0,0x1a
+     sw    t0,0x238(a0)
+     lhu   v1,0x242(a0)
+     li    t1,0xb
+     sw    t1,0x238(a0)
+     ori   v1,v1,0x9b
+     sll   v1,v1,8
+     jr    ra
+     sw    v1,0x240(a0)
+-->
+<bytechunk space="ram" offset="0x81000000" readonly="true">
+2408001aac880238948302422409000bac8902383463009b00031a0003e00008ac830240
+</bytechunk>
+<symbol space="ram" offset="0x81000000" name="readback"/>
+</binaryimage>
+<script>
+  <com>lo fu readback</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Load crossing a store #1" min="1" max="1">Var1 = \*\(.*0x242\);</stringmatch>
+</decompilertest>
