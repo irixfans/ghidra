@@ -1,0 +1,31 @@
+<decompilertest>
+<binaryimage arch="MIPS:BE:64:default">
+<!--
+   A byte read through a pointer to a wider type stays one byte: widening it
+   reads neighbouring device registers, and some change when read.
+
+     lbu   v0,5(a0)
+     andi  v0,v0,0x40
+     beqz  v0,1f
+     move  v0,zero
+     li    v0,1
+  1: jr    ra
+     nop
+-->
+<bytechunk space="ram" offset="0x81000000" readonly="true">
+9082000530420040104000020000102524020001
+03e0000800000000
+</bytechunk>
+<symbol space="ram" offset="0x81000000" name="bytetest"/>
+</binaryimage>
+<script>
+  <com>parse line extern int4 bytetest(uint8 *a0);</com>
+  <com>option setaction recompile</com>
+  <com>lo fu bytetest</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Load keeps its width #1" min="1" max="1">\(int8\)a0 \+ 5\) &amp; 0x40</stringmatch>
+<stringmatch name="Load keeps its width #2" min="0" max="0">0x400000</stringmatch>
+</decompilertest>
