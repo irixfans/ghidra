@@ -1,0 +1,27 @@
+<decompilertest>
+<!-- MIPS64 joins two halfwords before signed division and remainder. -->
+<binaryimage arch="MIPS:BE:64:default">
+<bytechunk space="ram" offset="0x10000" readonly="true">
+9482000094a3000000021400004310250046001a0000101203e0000800000000
+</bytechunk>
+<bytechunk space="ram" offset="0x10020" readonly="true">
+9482000094a3000000021400004310250046001a0000101003e0000800000000
+</bytechunk>
+<symbol space="ram" offset="0x10000" name="quotient"/>
+<symbol space="ram" offset="0x10020" name="remainder"/>
+</binaryimage>
+<script>
+  <com>option setaction recompile</com>
+  <com>parse line extern int4 quotient(uint2 *high,uint2 *low,int4 divisor);</com>
+  <com>parse line extern int4 remainder(uint2 *high,uint2 *low,int4 divisor);</com>
+  <com>lo fu quotient</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>lo fu remainder</com>
+  <com>decompile</com>
+  <com>print C</com>
+  <com>quit</com>
+</script>
+<stringmatch name="Signed concatenation in division" min="1" max="1">[(]int4[)]CONCAT22[(].*[)] / divisor</stringmatch>
+<stringmatch name="Signed concatenation in remainder" min="1" max="1">[(]int4[)]CONCAT22[(].*[)] % divisor</stringmatch>
+</decompilertest>

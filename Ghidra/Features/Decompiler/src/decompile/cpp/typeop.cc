@@ -2205,7 +2205,8 @@ Datatype *TypeOpPiece::getOutputToken(const PcodeOp *op,CastStrategy *castStrate
   const Varnode *vn = op->getOut();
   Datatype *dt = vn->getHighTypeDefFacing();
   type_metatype meta = dt->getMetatype();
-  if ((meta == TYPE_INT)||(meta == TYPE_UINT))		// PIECE casts to uint or int, based on output
+  // Recompilation defines CONCAT as an unsigned C expression.
+  if (meta == TYPE_UINT || (meta == TYPE_INT && tlst->getArch()->allacts.getCurrentName() != "recompile"))
     return dt;
   return tlst->getBase(vn->getSize(),TYPE_UINT);	// If output is unknown or pointer, treat as cast to uint
 }
