@@ -1617,6 +1617,13 @@ void JumpBasic::buildLabels(Funcdata *fd,vector<Address> &addresstable,vector<ui
 Varnode *JumpBasic::foldInNormalization(Funcdata *fd,PcodeOp *indop)
 
 {
+  if (fd->getArch()->allacts.getCurrentName() == "recompile" && !jumptable->isPartial()) {
+    for(int4 i=0;i<varnodeIndex;++i) {
+      Varnode *vn = pathMeld.getVarnode(i);
+      if (vn->isWritten() && vn->getDef()->code() == CPUI_LOAD)
+	fd->opMarkJumpTableLoad(vn->getDef());
+    }
+  }
   // Set the BRANCHIND input to be the unnormalized switch variable, so
   // all the intervening code to calculate the final address is eliminated as dead.
   fd->opSetInput(indop,switchvn,0);

@@ -118,7 +118,8 @@ public:
     no_indirect_collapse = 0x200,	///< Do not collapse \b this INDIRECT (via RuleIndirectCollapse)
     store_unmapped = 0x400,	///< If STORE collapses to a stack Varnode, force it to be unmapped
     immed_copy = 0x800,		///< Copy has propagated into input of \b this op
-    store_aliasupdate = 0x1000	///< If alias information for \b this STORE has been changed
+    store_aliasupdate = 0x1000,	///< If alias information for \b this STORE has been changed
+    jump_table_load = 0x2000	///< LOAD represented by the recovered switch
   };
 private:
   TypeOp *opcode;		///< Pointer to class providing behavioral details of the operation
@@ -207,6 +208,7 @@ public:
   bool isPtrFlow(void) const { return ((flags&PcodeOp::ptrflow)!=0); } ///< Return \b true if this produces/consumes ptrs
   void setPtrFlow(void) { flags |= PcodeOp::ptrflow; } ///< Mark this op as consuming/producing ptrs
   bool doesSpecialPropagation(void) const { return ((addlflags&PcodeOp::special_prop)!=0); } ///< Return \b true if this does datatype propagation
+  bool isJumpTableLoad(void) const { return (addlflags&PcodeOp::jump_table_load)!=0; } ///< Return \b true if a switch represents this LOAD
   bool doesSpecialPrinting(void) const { return ((addlflags&PcodeOp::special_print)!=0); } ///< Return \b true if this needs to special printing
   bool isIncidentalCopy(void) const { return ((addlflags&PcodeOp::incidental_copy)!=0); } ///< Return \b true if \b this COPY is \e incidental
   /// \brief Return \b true if output is 1-bit boolean

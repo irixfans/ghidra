@@ -4178,7 +4178,7 @@ int4 ActionDeadCode::apply(Funcdata &data)
     }
     vn = op->getOut();
     // A device read can have an effect even when its value is unused.
-    if (vn->isAutoLive() || (keepLoads && op->code() == CPUI_LOAD))
+    if (vn->isAutoLive() || (keepLoads && op->code() == CPUI_LOAD && !op->isJumpTableLoad()))
       pushConsumed(~((uintb)0),vn,worklist);
   }
 
